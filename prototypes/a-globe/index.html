@@ -77,18 +77,18 @@
   .recent li:hover { background: rgba(237,230,214,.04); }
   .recent li b { font: 800 22px/1 var(--display); }
   .recent li span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; font-size: 11px; }
-  .recent li i { font-style: normal; color: var(--dim); font-size: 10px; }
+  .recent li i { font-style: normal; color: var(--dim); font-size: 11px; }
   .recent li.new { animation: rowin .8s ease-out; }
   @keyframes rowin { from { background: rgba(255,176,0,.18); } }
 
   .strip { grid-column: 1 / -1; grid-row: 3; position: relative; height: 96px; }
   .strip canvas { width: 100%; height: 100%; display: block; }
-  .strip label { position: absolute; left: 0; top: 0; color: var(--faint); text-transform: uppercase; font-size: 10px; letter-spacing: .14em; }
+  .strip label { position: absolute; left: 0; top: 0; color: var(--faint); text-transform: uppercase; font-size: 11px; letter-spacing: .14em; }
 
-  .foot { grid-column: 1 / -1; grid-row: 4; display: flex; flex-wrap: wrap; gap: 4px 22px; padding-top: 12px; border-top: 1px solid var(--hair); color: var(--faint); font-size: 10px; text-transform: uppercase; letter-spacing: .1em; }
+  .foot { grid-column: 1 / -1; grid-row: 4; display: flex; flex-wrap: wrap; gap: 4px 22px; padding-top: 12px; border-top: 1px solid var(--hair); color: var(--faint); font-size: 11px; text-transform: uppercase; letter-spacing: .1em; }
   .foot a { color: var(--dim); text-decoration: none; }
   .foot strong { color: var(--bone); font-weight: 500; }
-  .tag { position: fixed; left: 0; top: 0; pointer-events: none; display: flex; gap: 8px; align-items: baseline; padding-left: 14px; margin-top: -10px; opacity: 0; transition: opacity .35s; white-space: nowrap; text-transform: uppercase; font-size: 10px; letter-spacing: .12em; }
+  .tag { position: fixed; left: 0; top: 0; pointer-events: none; display: flex; gap: 8px; align-items: baseline; padding-left: 14px; margin-top: -10px; opacity: 0; transition: opacity .35s; white-space: nowrap; text-transform: uppercase; font-size: 11px; letter-spacing: .12em; }
   .tag::before { content: ''; position: absolute; left: 0; top: 50%; width: 10px; height: 1px; background: var(--c); }
   .tag b { font: 800 20px/1 var(--display); color: var(--c); letter-spacing: 0; }
   .tag.on { opacity: 1; }
@@ -96,20 +96,20 @@
   .tag.flip::before { left: auto; right: 0; }
   .note { position: fixed; left: 50%; top: calc(var(--pad) + 4px); transform: translateX(-50%); color: var(--amber); text-transform: uppercase; letter-spacing: .14em; font-size: 11px; opacity: 0; transition: opacity .6s; }
   .note.on { opacity: 1; }
-  .illus { position: fixed; right: var(--pad); top: 50%; writing-mode: vertical-rl; color: var(--faint); text-transform: uppercase; font-size: 10px; letter-spacing: .2em; transform: translateY(-50%); }
+  .illus { position: fixed; right: var(--pad); top: 50%; writing-mode: vertical-rl; color: var(--faint); text-transform: uppercase; font-size: 11px; letter-spacing: .2em; transform: translateY(-50%); }
 
   @media (max-width: 700px) {
     .ui { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto auto auto; }
     .brand span { display: none; }
-    .status { position: absolute; right: var(--pad); top: var(--pad); font-size: 10px; }
+    .status { position: absolute; right: var(--pad); top: var(--pad); font-size: 11px; }
     .status .line2 { display: none; }
     .hero { grid-row: 3; max-width: none; align-self: end; }
     .mag { font-size: 128px; margin: 8px 0 6px; }
     .place { font-size: 22px; }
     .recent { display: none; }
     .strip { grid-row: 4; height: 64px; margin-top: 8px; }
-    .strip label { font-size: 9px; letter-spacing: .08em; }
-    .foot { grid-row: 5; font-size: 9px; gap: 2px 12px; }
+    .strip label { font-size: 11px; letter-spacing: .08em; }
+    .foot { grid-row: 5; font-size: 11px; gap: 2px 12px; }
     .illus { display: none; }
   }
   @media (prefers-reduced-motion: reduce) { .grain, .status .phase::before { animation: none; } .mag.hit { animation: none; } }
