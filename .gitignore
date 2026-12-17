@@ -3,3 +3,4 @@ dist/
 .DS_Store
 shots/
 .playwright-mcp/
+docs/superpowers/
