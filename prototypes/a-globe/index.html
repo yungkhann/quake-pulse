@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quake Pulse · Prototype A · Particle globe</title>
+<meta name="theme-color" content="#07080A">
+<!-- THROWAWAY PROTOTYPE: fonts and libraries come from CDNs here; the real build bundles them. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "d3-geo": "https://cdn.jsdelivr.net/npm/d3-geo@3/+esm",
+  "topojson-client": "https://cdn.jsdelivr.net/npm/topojson-client@3/+esm"
+} }
+</script>
+<style>
+  :root {
+    --bg: #07080A; --bone: #EDE6D6; --amber: #FFB000; --red: #FF3B21;
+    --dim: rgba(237,230,214,.66); --faint: rgba(237,230,214,.52); --hair: rgba(237,230,214,.12);
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+    --display: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
+    --pad: clamp(16px, 2.6vw, 40px);
+    --mag: var(--amber);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--bone); overflow: hidden; }
+  body { font: 400 12px/1.5 var(--mono); letter-spacing: .02em; -webkit-font-smoothing: antialiased; }
+  #globe { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  #globe:active { cursor: grabbing; }
+  /* cinematic grain + vignette, pointer-transparent */
+  .grain { position: fixed; inset: -50%; pointer-events: none; opacity: .07; mix-blend-mode: screen;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation: grain 1.2s steps(6) infinite; }
+  @keyframes grain { 0%{transform:translate(0,0)} 20%{transform:translate(-3%,2%)} 40%{transform:translate(2%,-4%)} 60%{transform:translate(-4%,-1%)} 80%{transform:translate(3%,3%)} }
+  .vignette { position: fixed; inset: 0; pointer-events: none;
+    background: radial-gradient(120% 90% at 60% 50%, transparent 55%, rgba(0,0,0,.55) 100%); }
+
+  .ui { position: fixed; inset: 0; pointer-events: none; padding: var(--pad); display: grid;
+    grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto auto; gap: 0 24px; }
+  .ui a, .ui button, .ui li { pointer-events: auto; }
+
+  .brand { display: flex; align-items: baseline; gap: 14px; }
+  .brand b { font: 800 22px/1 var(--display); letter-spacing: .06em; text-transform: uppercase; }
+  .brand span { color: var(--dim); }
+
+  .status { text-align: right; text-transform: uppercase; color: var(--dim); font-size: 11px; line-height: 1.7; }
+  .status .phase { display: inline-flex; align-items: center; gap: 8px; color: var(--bone); font-weight: 500; letter-spacing: .14em; }
+  .status .phase::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); animation: blink 1.6s ease-in-out infinite; }
+  [data-phase="replay"] .status .phase::before { background: var(--bone); box-shadow: none; animation: none; border-radius: 0; width: 0; height: 0; border-left: 7px solid var(--bone); border-top: 4px solid transparent; border-bottom: 4px solid transparent; }
+  .status em { font-style: normal; color: var(--bone); }
+  .status [data-retry] { color: var(--red); }
+  .is-failing .status [data-checked] { color: var(--red); }
+  @keyframes blink { 50% { opacity: .25; } }
+
+  /* the hero magnitude */
+  .hero { grid-column: 1; grid-row: 2; align-self: center; max-width: 34vw; position: relative; z-index: 1; }
+  .hero .kicker { text-transform: uppercase; letter-spacing: .18em; color: var(--dim); font-size: 11px; display: flex; gap: 12px; align-items: center; }
+  .hero .kicker::before { content: ''; width: 28px; height: 1px; background: var(--mag); }
+  .mag { font: 900 clamp(150px, 21vw, 330px)/.78 var(--display); color: var(--mag); letter-spacing: -.02em;
+    margin: 18px 0 14px -0.04em; display: flex; align-items: flex-start; font-variant-numeric: lining-nums; transition: color .6s; }
+  .mag small { font: 700 .16em/1 var(--display); letter-spacing: .08em; margin: .55em .25em 0 0; color: var(--dim); }
+  .mag.hit { animation: hit .9s cubic-bezier(.2,.9,.2,1); }
+  @keyframes hit { 0% { transform: translateY(.12em); opacity: 0; filter: blur(6px); } 100% { transform: none; opacity: 1; filter: none; } }
+  .place { font: 700 clamp(22px, 2.6vw, 38px)/1.05 var(--display); text-transform: uppercase; letter-spacing: .03em; max-width: 18ch; }
+  .meta { margin-top: 12px; color: var(--dim); display: flex; flex-wrap: wrap; gap: 4px 18px; text-transform: uppercase; font-size: 11px; letter-spacing: .08em; }
+  .meta b { color: var(--bone); font-weight: 500; }
+  .meta a { color: var(--bone); text-decoration: none; border-bottom: 1px solid var(--faint); }
+  .meta a:hover { border-color: var(--mag); }
+
+  .recent { grid-column: 2; grid-row: 2; align-self: end; width: 250px; list-style: none; padding: 0; margin-bottom: 18px; }
+  .recent h2 { font: 500 11px/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--dim); margin-bottom: 10px; display: flex; justify-content: space-between; }
+  .recent ol { list-style: none; padding: 0; border-top: 1px solid var(--hair); }
+  .recent li { display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--hair); cursor: pointer; transition: background .2s; }
+  .recent li:hover { background: rgba(237,230,214,.04); }
+  .recent li b { font: 800 22px/1 var(--display); }
+  .recent li span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; font-size: 11px; }
+  .recent li i { font-style: normal; color: var(--dim); font-size: 10px; }
+  .recent li.new { animation: rowin .8s ease-out; }
+  @keyframes rowin { from { background: rgba(255,176,0,.18); } }
+
+  .strip { grid-column: 1 / -1; grid-row: 3; position: relative; height: 96px; }
+  .strip canvas { width: 100%; height: 100%; display: block; }
+  .strip label { position: absolute; left: 0; top: 0; color: var(--faint); text-transform: uppercase; font-size: 10px; letter-spacing: .14em; }
+
+  .foot { grid-column: 1 / -1; grid-row: 4; display: flex; flex-wrap: wrap; gap: 4px 22px; padding-top: 12px; border-top: 1px solid var(--hair); color: var(--faint); font-size: 10px; text-transform: uppercase; letter-spacing: .1em; }
+  .foot a { color: var(--dim); text-decoration: none; }
+  .foot strong { color: var(--bone); font-weight: 500; }
+  .tag { position: fixed; left: 0; top: 0; pointer-events: none; display: flex; gap: 8px; align-items: baseline; padding-left: 14px; margin-top: -10px; opacity: 0; transition: opacity .35s; white-space: nowrap; text-transform: uppercase; font-size: 10px; letter-spacing: .12em; }
+  .tag::before { content: ''; position: absolute; left: 0; top: 50%; width: 10px; height: 1px; background: var(--c); }
+  .tag b { font: 800 20px/1 var(--display); color: var(--c); letter-spacing: 0; }
+  .tag.on { opacity: 1; }
+  .tag.flip { padding: 0 14px 0 0; flex-direction: row-reverse; }
+  .tag.flip::before { left: auto; right: 0; }
+  .note { position: fixed; left: 50%; top: calc(var(--pad) + 4px); transform: translateX(-50%); color: var(--amber); text-transform: uppercase; letter-spacing: .14em; font-size: 11px; opacity: 0; transition: opacity .6s; }
+  .note.on { opacity: 1; }
+  .illus { position: fixed; right: var(--pad); top: 50%; writing-mode: vertical-rl; color: var(--faint); text-transform: uppercase; font-size: 10px; letter-spacing: .2em; transform: translateY(-50%); }
+
+  @media (max-width: 700px) {
+    .ui { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto auto auto; }
+    .brand span { display: none; }
+    .status { position: absolute; right: var(--pad); top: var(--pad); font-size: 10px; }
+    .status .line2 { display: none; }
+    .hero { grid-row: 3; max-width: none; align-self: end; }
+    .mag { font-size: 128px; margin: 8px 0 6px; }
+    .place { font-size: 22px; }
+    .recent { display: none; }
+    .strip { grid-row: 4; height: 64px; margin-top: 8px; }
+    .strip label { font-size: 9px; letter-spacing: .08em; }
+    .foot { grid-row: 5; font-size: 9px; gap: 2px 12px; }
+    .illus { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .grain, .status .phase::before { animation: none; } .mag.hit { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="globe" aria-label="Globe of earthquakes reported by USGS in the past 24 hours. Drag to turn it."></canvas>
+<div class="vignette"></div>
+<div class="grain"></div>
+
+<div class="ui" data-phase="loading">
+  <div class="brand"><b>Quake Pulse</b><span>Every earthquake USGS reported in the last 24 hours</span></div>
+  <div class="status">
+    <div class="phase" data-phase>Loading</div>
+    <div>USGS feed <em data-generated>--:--:--</em> UTC</div>
+    <div class="line2">Checked <em data-checked>--:--:--</em> UTC <span data-retry hidden>· Retrying</span></div>
+  </div>
+
+  <section class="hero" aria-live="polite">
+    <div class="kicker" data-kicker>Reading the feed</div>
+    <div class="mag" data-mag>—</div>
+    <div class="place" data-place>&nbsp;</div>
+    <div class="meta" data-meta></div>
+  </section>
+
+  <aside class="recent">
+    <h2><span>Latest reports</span><span data-count>0</span></h2>
+    <ol data-list></ol>
+  </aside>
+
+  <div class="strip">
+    <label>Not a seismogram · drawn from reported magnitude</label>
+    <canvas id="trace"></canvas>
+  </div>
+
+  <footer class="foot">
+    <span>Data <a href="https://earthquake.usgs.gov/earthquakes/feed/" target="_blank" rel="noopener">USGS Earthquake Hazards Program</a></span>
+    <span>Plates <a href="https://github.com/fraxen/tectonicplates" target="_blank" rel="noopener">Bird 2003 · fraxen</a></span>
+    <span>Shockwaves are an illustration</span>
+    <strong>Not an early warning system</strong>
+  </footer>
+</div>
+<div class="note" data-note></div>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>

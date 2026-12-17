@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quake Pulse · Prototype B · The day as ridgelines</title>
+<meta name="theme-color" content="#07080A">
+<!-- THROWAWAY PROTOTYPE: fonts come from a CDN here; the real build bundles them. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #07080A; --bone: #EDE6D6; --amber: #FFB000; --red: #FF3B21;
+    --dim: rgba(237,230,214,.66); --faint: rgba(237,230,214,.5); --hair: rgba(237,230,214,.14);
+    --mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --display: 'Archivo', 'Arial Narrow', sans-serif;
+    --pad: clamp(16px, 2.6vw, 40px);
+    --mag: var(--amber);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--bone); overflow: hidden; }
+  body { font: 400 12px/1.5 var(--mono); -webkit-font-smoothing: antialiased; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  header { position: fixed; left: var(--pad); right: var(--pad); top: var(--pad); display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+  .brand { font: 800 15px/1 var(--display); font-stretch: 62%; letter-spacing: .32em; text-transform: uppercase; }
+  .brand small { display: block; margin-top: 8px; font: 400 11px/1.4 var(--mono); letter-spacing: .02em; text-transform: none; color: var(--dim); max-width: 34ch; }
+  .status { text-align: right; text-transform: uppercase; color: var(--dim); font-size: 11px; line-height: 1.75; letter-spacing: .06em; }
+  .status .phase { color: var(--bone); letter-spacing: .2em; font-weight: 500; }
+  .status .phase::before { content: '● '; color: var(--amber); }
+  [data-phase="replay"] .status .phase::before { content: '▶ '; color: var(--bone); }
+  .status em { font-style: normal; color: var(--bone); }
+  .status [data-retry], .is-failing .status [data-checked] { color: var(--red); }
+
+  /* the giant reading, set into the sky above the ridges */
+  .reading { position: fixed; left: var(--pad); top: calc(var(--pad) + 92px); pointer-events: none; display: grid; grid-template-columns: auto auto; grid-template-areas: "num kicker" "num where" "num meta"; grid-template-rows: auto auto 1fr; column-gap: 22px; }
+  .reading .num { grid-area: num; font: 800 clamp(120px, 14.5vw, 240px)/.74 var(--display); font-stretch: 62%; color: var(--mag); letter-spacing: -.01em; transition: color .5s; }
+  .reading .num.hit { animation: hit 1s cubic-bezier(.2,.9,.2,1); }
+  @keyframes hit { from { transform: translateY(18px); opacity: 0; } }
+  .reading .kicker { grid-area: kicker; color: var(--dim); text-transform: uppercase; letter-spacing: .16em; font-size: 11px; margin-top: 6px; }
+  .reading .where { grid-area: where; font: 700 clamp(20px, 2.2vw, 32px)/1 var(--display); font-stretch: 75%; text-transform: uppercase; letter-spacing: .02em; max-width: 16ch; margin-top: 10px; }
+  .reading .meta { grid-area: meta; color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; margin-top: 10px; }
+  .reading .meta b { color: var(--bone); font-weight: 500; }
+
+  footer { position: fixed; left: var(--pad); right: var(--pad); bottom: calc(var(--pad) * .6); display: flex; flex-wrap: wrap; gap: 4px 22px; color: var(--faint); font-size: 10px; text-transform: uppercase; letter-spacing: .1em; }
+  footer a { color: var(--dim); text-decoration: none; }
+  footer strong { color: var(--bone); font-weight: 500; }
+
+  .card { position: fixed; left: 0; top: 0; min-width: 220px; padding: 14px 16px 12px; background: var(--bg); border: 1px solid var(--hair); border-top: 2px solid var(--c, var(--amber)); pointer-events: auto; display: none; }
+  .card.on { display: block; }
+  .card b { font: 800 54px/.8 var(--display); font-stretch: 62%; color: var(--c); }
+  .card h3 { font: 700 18px/1.05 var(--display); font-stretch: 75%; text-transform: uppercase; margin: 8px 0 8px; max-width: 22ch; }
+  .card dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 11px; color: var(--dim); text-transform: uppercase; }
+  .card dd { color: var(--bone); }
+  .card a { display: inline-block; margin-top: 10px; color: var(--bone); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; text-decoration: none; border-bottom: 1px solid var(--faint); }
+  .note { position: fixed; left: 50%; top: var(--pad); transform: translateX(-50%); color: var(--amber); text-transform: uppercase; letter-spacing: .14em; font-size: 11px; opacity: 0; transition: opacity .6s; }
+  .note.on { opacity: 1; }
+
+  @media (max-width: 700px) {
+    .brand small { display: none; }
+    .status { font-size: 10px; }
+    .status .line2 { display: none; }
+    .reading { top: calc(var(--pad) + 44px); column-gap: 12px; }
+    .reading .num { font-size: 112px; }
+    .reading .where { font-size: 18px; }
+    .reading .meta { display: none; }
+    footer { font-size: 9px; gap: 2px 12px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="field" aria-label="Ridgeline chart: each line is 15 minutes of the past 24 hours, from 24 hours ago at the back to now at the front. Peaks are earthquakes at their longitude, height by magnitude."></canvas>
+
+<header data-phase="loading">
+  <div class="brand">Quake Pulse<small>The last 24 hours of earthquakes, one ridge per quarter hour, by longitude</small></div>
+  <div class="status">
+    <div class="phase" data-phase>Loading</div>
+    <div>USGS feed <em data-generated>--:--:--</em> UTC</div>
+    <div class="line2">Checked <em data-checked>--:--:--</em> UTC <span data-retry hidden>· Retrying</span></div>
+  </div>
+</header>
+
+<section class="reading" aria-live="polite">
+  <div class="num" data-num>—</div>
+  <div class="kicker" data-kicker>Reading the feed</div>
+  <div class="where" data-where></div>
+  <div class="meta" data-meta></div>
+</section>
+
+<div class="card" data-card></div>
+<div class="note" data-note></div>
+
+<footer>
+  <span>Data <a href="https://earthquake.usgs.gov/earthquakes/feed/" target="_blank" rel="noopener">USGS Earthquake Hazards Program</a></span>
+  <span>Peaks are traces drawn from reported magnitude · not seismograms</span>
+  <span>Shockwaves are an illustration</span>
+  <strong>Not an early warning system</strong>
+</footer>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
