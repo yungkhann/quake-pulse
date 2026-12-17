@@ -4,7 +4,7 @@ import { geoEquirectangular, geoPath } from 'd3-geo';
 import { feature } from 'topojson-client';
 import {
   startFeed, createDirector, bindStatus, bindDebug, reducedMotion, isPhone,
-  magRGB, magCSS, fmtUTC, fmtLocal, ago, placeShort, DAY_MS,
+  magRGB, magCSS, fmtUTC, fmtLocal, ago, placeShort, DAY_MS, POLL_MS,
 } from '../shared/feed.js';
 import { makeTrace, traceLen } from '../shared/trace.js';
 
@@ -459,17 +459,21 @@ Promise.all([buildLand().then(buildParticles), buildPlates()]).then(() => {
     },
     onArrivals: (qs, backlog) => director.arrive(qs, backlog),
     onUpdate: (q) => { ensureSpike(q); renderList(); },
-    onStatus: (s) => statusUI.status(s),
+    onStatus: (s) => { statusUI.status(s); lastChecked = s.checked; },
   });
 });
 
-let last = performance.now(), clock = 0;
+let last = performance.now(), clock = 0, lastChecked = 0;
+const meter = $('[data-meter]');
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (window.__pause) { requestAnimationFrame(frame); return; }
   clock += dt; shared.uTime.value = clock;
   spikeMat.uniforms.uNowFeed.value = Date.now();
   director.tick(now);
+  const k = director.phase === 'replay' ? director.replayProgress(now)
+    : lastChecked ? Math.min(1, (Date.now() - lastChecked) / POLL_MS) : 0;
+  meter.style.setProperty('--k', k.toFixed(4));
   // view
   if (view.tween) {
     const k = Math.min(1, (now - view.tween.t0) / view.tween.dur), e = ease(k);

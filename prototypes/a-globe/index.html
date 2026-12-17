@@ -47,13 +47,16 @@
   .brand span { color: var(--dim); }
 
   .status { text-align: right; text-transform: uppercase; color: var(--dim); font-size: 11px; line-height: 1.7; }
-  .status .phase { display: inline-flex; align-items: center; gap: 8px; color: var(--bone); font-weight: 500; letter-spacing: .14em; }
-  .status .phase::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); animation: blink 1.6s ease-in-out infinite; }
-  [data-phase="replay"] .status .phase::before { background: var(--bone); box-shadow: none; animation: none; border-radius: 0; width: 0; height: 0; border-left: 7px solid var(--bone); border-top: 4px solid transparent; border-bottom: 4px solid transparent; }
+  /* phase + a hairline meter: in replay it fills over the 8 s replay, live it fills toward the next USGS check */
+  .status .phase { display: inline-flex; align-items: center; gap: 12px; color: var(--bone); font-weight: 500; letter-spacing: .14em; }
+  .meter { position: relative; width: 72px; height: 9px; }
+  .meter::before { content: ''; position: absolute; left: 0; right: 0; top: 4px; height: 1px; background: var(--hair); }
+  .meter i { position: absolute; left: 0; top: 4px; height: 1px; width: 100%; background: var(--dim); transform-origin: left; transform: scaleX(var(--k, 0)); }
+  .meter b { position: absolute; top: 0; width: 1px; height: 9px; background: var(--bone); left: calc(var(--k, 0) * 100%); }
+  .is-failing .meter i, .is-failing .meter b { background: var(--red); }
   .status em { font-style: normal; color: var(--bone); }
   .status [data-retry] { color: var(--red); }
   .is-failing .status [data-checked] { color: var(--red); }
-  @keyframes blink { 50% { opacity: .25; } }
 
   /* the hero magnitude */
   .hero { grid-column: 1; grid-row: 2; align-self: center; max-width: 34vw; position: relative; z-index: 1; }
@@ -112,7 +115,7 @@
     .foot { grid-row: 5; font-size: 11px; gap: 2px 12px; }
     .illus { display: none; }
   }
-  @media (prefers-reduced-motion: reduce) { .grain, .status .phase::before { animation: none; } .mag.hit { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .grain { animation: none; } .mag.hit { animation: none; } }
 </style>
 </head>
 <body>
@@ -123,7 +126,7 @@
 <div class="ui" data-phase="loading">
   <div class="brand"><b>Quake Pulse</b><span>Every earthquake USGS reported in the last 24 hours</span></div>
   <div class="status">
-    <div class="phase" data-phase>Loading</div>
+    <div class="phase"><span data-phase>Loading</span><span class="meter" data-meter title="Fills toward the next USGS check, once a minute" aria-hidden="true"><i></i><b></b></span></div>
     <div>USGS feed <em data-generated>--:--:--</em> UTC</div>
     <div class="line2">Checked <em data-checked>--:--:--</em> UTC <span data-retry hidden>· Retrying</span></div>
   </div>
